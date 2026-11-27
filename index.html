@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#12111a" />
+<title>背包肉鸽 · BackpackRogue</title>
+<link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="240" height="480"></canvas>
+
+  <!-- 顶部/底部的 DOM 状态条（中文必须走 DOM，pixelfx 只有 ASCII 字模） -->
+  <div id="hud">
+    <div id="zone"><span id="zone-name">废车场</span><span id="zone-sub">第 1 区</span></div>
+    <div id="bossbar" class="hide"><span id="boss-name"></span><div id="boss-track"><i id="boss-fill"></i></div></div>
+    <div id="tip" class="hide"></div>
+    <div id="overload" class="hide">超载 · 射速 -35%</div>
+  </div>
+
+  <div id="stick" class="hide"><i id="stick-knob"></i></div>
+  <div id="toast"></div>
+
+  <!-- 标题 -->
+  <div class="screen" id="scr-title">
+    <div class="ttl">
+      <div id="ttl-art"></div>
+      <h1>背包肉鸽</h1>
+      <p class="sub">BACKPACK · ROGUE</p>
+      <p class="hook">格子就是武器槽。<br />你摆的形状，决定你打得多狠。</p>
+    </div>
+    <div class="row" id="char-row"></div>
+    <div class="row">
+      <button class="big" id="btn-start">开始一局</button>
+    </div>
+    <div class="row small">
+      <button id="btn-help">玩法</button>
+      <button id="btn-unlock">废料工坊 <b id="scrap-n">0</b></button>
+    </div>
+    <div class="ttldemo"><div id="ttl-bag" class="minibag"></div></div>
+    <div class="ttlcap">武器占格自动开火 · 模块贴边加成 · 同款相邻合成</div>
+    <div class="note">废料结算后解锁新装备 · 第一局也能通关</div>
+  </div>
+
+  <!-- 玩法说明 -->
+  <div class="screen" id="scr-help">
+    <h2>怎么玩</h2>
+    <ul class="help">
+      <li><b>移动</b>：拖屏幕任意处（或 WASD / 方向键）。武器自动开火。</li>
+      <li><b>背包</b>：格子＝战斗力。武器占的格越多、基础输出越高；武器数量和形状决定你能塞几件。</li>
+      <li><b>模块</b>（弹药/齿轮/瞄具/芯片）只对<b>紧挨着</b>它的武器生效，是构型的核心。</li>
+      <li><b>载重</b>：所有武器的格数＝用电量。超过电源容量就<b>超载</b>，全武器射速 -35%。电池 +5。</li>
+      <li><b>耐久</b>：开火会磨损，打光就哑火。1 个零件修一件，别让主力枪哑了。</li>
+      <li><b>合成</b>：把同样的两件武器摆成<b>相邻</b>，自动合成升 1 阶，伤害 ×1.7。</li>
+      <li><b>升级</b>＝空投箱。落地后世界慢下来，你整理背包，选一件塞进去。</li>
+      <li><b>目标</b>：三个区、三个 Boss。约 10 分钟一局。</li>
+    </ul>
+    <div class="row"><button class="big" id="btn-help-back">明白了</button></div>
+  </div>
+
+  <!-- 废料工坊（局外解锁） -->
+  <div class="screen" id="scr-unlock">
+    <div class="row between">
+      <h2>废料工坊</h2>
+      <div class="scrap-chip">废料 <b id="scrap-n2">0</b></div>
+    </div>
+    <div id="unlock-list" class="ulist"></div>
+    <div class="row"><button class="big" id="btn-unlock-back">返回</button></div>
+  </div>
+
+  <!-- 空投整理期 -->
+  <div class="screen plan" id="scr-plan">
+    <div class="row between plan-head">
+      <div>
+        <h2>空投补给</h2>
+        <div class="hint" id="plan-hint">三选一 · 然后摆放</div>
+      </div>
+      <div class="plan-clock" id="plan-clock">00:00</div>
+    </div>
+
+    <div id="crate-opts" class="opts"></div>
+
+    <div id="pending-slot" class="pending hide">
+      <span class="plabel">待放入</span>
+      <div class="pitem" id="pending-item"></div>
+      <button id="btn-auto-place" class="mini">自动放</button>
+      <button id="btn-discard-pending" class="mini danger">扔掉</button>
+    </div>
+
+    <div class="bagwrap">
+      <div id="bag" class="bag"></div>
+      <div id="dropzone" class="dropzone hide">松手丢弃</div>
+    </div>
+
+    <div class="row bagbar">
+      <div class="stats" id="bag-stats"></div>
+      <div class="tools">
+        <button id="btn-rot" class="mini" disabled>旋转</button>
+        <button id="btn-repair" class="mini" disabled>修复 <b id="parts-n">0</b></button>
+        <button id="btn-discard" class="mini danger" disabled>丢弃</button>
+      </div>
+    </div>
+
+    <div class="row"><button class="big" id="btn-resume">继续战斗</button></div>
+  </div>
+
+  <!-- 工作台（段间） -->
+  <div class="screen" id="scr-workshop">
+    <h2>工作台</h2>
+    <p class="hint" id="ws-hint">三选一，带到下一个区</p>
+    <div id="ws-opts" class="opts ws"></div>
+    <div id="ws-bag" class="wslist"></div>
+    <div id="ws-targets" class="hide"></div>
+  </div>
+
+  <!-- 暂停 -->
+  <div class="screen" id="scr-pause">
+    <h2>暂停</h2>
+    <div class="row"><button class="big" id="btn-resume-pause">继续</button></div>
+    <div class="row">
+      <button id="btn-sound">音效：开</button>
+      <button id="btn-quit">放弃本局</button>
+    </div>
+  </div>
+
+  <!-- 结算 -->
+  <div class="screen" id="scr-end">
+    <h2 id="end-title">局终</h2>
+    <div id="end-body" class="endbody"></div>
+    <div class="row">
+      <button class="big" id="btn-again">再来一局</button>
+    </div>
+    <div class="row"><button id="btn-title">回标题</button></div>
+  </div>
+</div>
+
+<button id="btn-pause" title="暂停">II</button>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

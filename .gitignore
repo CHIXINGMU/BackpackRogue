@@ -1,0 +1,21 @@
+# 依赖与产物
+node_modules/
+package-lock.json
+
+# 自测产物（截图/日志体积大，且每次跑都会变）
+_probe/shots/
+_probe/web/
+_probe/*.log
+_probe/*.err
+_probe/patch.mjs
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# 临时文件
+*.tmp
+*.bak

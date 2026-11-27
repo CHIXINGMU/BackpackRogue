@@ -1,0 +1,14 @@
+{
+  "name": "backpackrogue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "背包管理肉鸽 · 占格构筑 + 自动开火 + 空投整备（纯静态 H5，零依赖）",
+  "scripts": {
+    "start": "node tools/serve.mjs 8123",
+    "probe": "node _probe/sim.mjs",
+    "ui": "node _probe/ui.mjs",
+    "shot": "node _probe/shot.mjs",
+    "gesture": "node _probe/gesture.mjs"
+  }
+}
